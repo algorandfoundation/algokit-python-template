@@ -41,12 +41,15 @@ def import_contract(folder: Path) -> Path:
 
 def import_deploy_if_exists(folder: Path) -> Callable[[], None] | None:
     """Imports the deploy function from a folder if it exists."""
-    try:
-        module_name = f"{folder.parent.name}.{folder.name}.deploy_config"
-        deploy_module = importlib.import_module(module_name)
-        return deploy_module.deploy  # type: ignore[no-any-return, misc]
-    except ImportError:
+    if not (folder / "deploy_config.py").exists():
         return None
+    # Only a missing deploy_config.py is skipped. An error raised while importing
+    # an existing deploy_config.py (for example a missing dependency) must
+    # propagate, otherwise the deploy step is silently skipped and the process
+    # exits 0. See algokit-cli#710.
+    module_name = f"{folder.parent.name}.{folder.name}.deploy_config"
+    deploy_module = importlib.import_module(module_name)
+    return deploy_module.deploy  # type: ignore[no-any-return, misc]
 
 
 def has_contract_file(directory: Path) -> bool:
